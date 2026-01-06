@@ -1,35 +1,8 @@
-[project]
-name = "jupyter-eg"
-version = "0.1.0"
-description = "Jupyter Kernel Execution Gateway - A Jupyter protocol compatible notebook execution platform"
-readme = "README.md"
-requires-python = ">=3.13"
-dependencies = [
-    # Web framework
-    "fastapi>=0.128.0",
-    "uvicorn[standard]>=0.40.0",
-    # Data validation
-    "pydantic>=2.12.5",
-    "pydantic-settings>=2.12.0",
-    # Database
-    "sqlalchemy>=2.0.45",
-    "asyncpg>=0.31.0",
-    "alembic>=1.17.2",
-    # Redis
-    "redis>=7.1.0",
-    # Docker
-    "docker>=7.1.0",
-    # Jupyter
-    "jupyter-client>=8.7.0",
-    "pyzmq>=27.1.0",
-    # Utils
-    "python-multipart>=0.0.21",
-    "pyyaml>=6.0.3",
-    "httpx>=0.28.1",
-]
+# Root pyproject.toml - Virtual workspace configuration (not a package itself)
 
-[project.optional-dependencies]
-dev = [
+[tool.uv]
+# Development dependencies shared across the workspace
+dev-dependencies = [
     "pytest>=9.0.2",
     "pytest-asyncio>=1.3.0",
     "pytest-cov>=7.0.0",
@@ -38,16 +11,24 @@ dev = [
     "pre-commit>=4.5.1",
 ]
 
-[build-system]
-requires = ["hatchling"]
-build-backend = "hatchling.build"
+[tool.uv.workspace]
+members = [
+    "libs/common",
+    "services/gateway",
+    "services/worker",
+]
 
-[tool.hatch.build.targets.wheel]
-packages = ["src/jupyter_eg"]
+[tool.uv.sources]
+common = { workspace = true }
+
+# ============================================
+# Tooling Configuration
+# ============================================
 
 [tool.ruff]
 target-version = "py313"
 line-length = 100
+src = ["libs", "services"]
 
 [tool.ruff.lint]
 select = [
@@ -64,7 +45,7 @@ ignore = [
 ]
 
 [tool.ruff.lint.isort]
-known-first-party = ["jupyter_eg"]
+known-first-party = ["common", "gateway", "worker"]
 
 [tool.mypy]
 python_version = "3.13"
@@ -73,4 +54,8 @@ ignore_missing_imports = true
 
 [tool.pytest.ini_options]
 asyncio_mode = "auto"
-testpaths = ["tests"]
+testpaths = [
+    "libs/common/tests",
+    "services/gateway/tests",
+    "services/worker/tests",
+]
