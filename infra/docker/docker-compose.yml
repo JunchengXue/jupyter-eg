@@ -1,0 +1,75 @@
+version: "3.8"
+
+services:
+  # PostgreSQL Database
+  postgres:
+    image: postgres:18-alpine
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: jupyter_eg
+    ports:
+      - "15432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/18/docker
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  # Redis
+  redis:
+    image: redis:8-alpine
+    ports:
+      - "16379:6379"
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  # Gateway Service
+  gateway:
+    build:
+      context: ../..
+      dockerfile: infra/docker/Dockerfile.gateway
+    ports:
+      - "8888:8888"
+    environment:
+      JUPYTER_EG_ENVIRONMENT: development
+      JUPYTER_EG_DATABASE__URL: postgresql+asyncpg://postgres:postgres@postgres:5432/jupyter_eg
+      JUPYTER_EG_REDIS__URL: redis://redis:6379/0
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+
+  # Worker Service
+  worker:
+    build:
+      context: ../..
+      dockerfile: infra/docker/Dockerfile.worker
+    environment:
+      JUPYTER_EG_ENVIRONMENT: development
+      JUPYTER_EG_DATABASE__URL: postgresql+asyncpg://postgres:postgres@postgres:5432/jupyter_eg
+      JUPYTER_EG_REDIS__URL: redis://redis:6379/0
+      JUPYTER_EG_KERNEL__IMAGE: jupyter-kernel:latest
+      JUPYTER_EG_WORKER_ID: worker-1
+      # Connect to Docker daemon via TCP (host.docker.internal points to host machine)
+      DOCKER_HOST: tcp://host.docker.internal:2375
+    volumes:
+      - workspaces:/data/workspaces
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+
+volumes:
+  postgres_data:
+  redis_data:
+  workspaces:

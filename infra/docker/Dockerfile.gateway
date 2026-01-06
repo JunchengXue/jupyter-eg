@@ -1,0 +1,30 @@
+# Dockerfile for Gateway service
+FROM python:3.13-slim
+
+WORKDIR /app
+
+# Install system dependencies
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    build-essential \
+    && rm -rf /var/lib/apt/lists/*
+
+# Install uv
+RUN pip install uv
+
+# Copy workspace files
+COPY pyproject.toml .
+COPY libs/common libs/common
+COPY services/gateway services/gateway
+
+# Install dependencies
+RUN uv pip install --system \
+    -e libs/common \
+    -e services/gateway
+
+# Create non-root user
+RUN useradd -m -u 1000 jupyter && chown -R jupyter:jupyter /app
+USER jupyter
+
+EXPOSE 8888
+
+CMD ["jupyter-eg-gateway"]

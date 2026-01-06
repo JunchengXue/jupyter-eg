@@ -1,0 +1,35 @@
+# Dockerfile for Jupyter Kernel Container
+FROM python:3.13-slim
+
+WORKDIR /workspace
+
+# Install system dependencies
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    build-essential \
+    && rm -rf /var/lib/apt/lists/*
+
+# Install kernel dependencies
+RUN pip install --no-cache-dir \
+    ipykernel \
+    jupyter_client \
+    pyzmq \
+    numpy \
+    pandas \
+    matplotlib
+
+# Copy kernel launcher script
+COPY kernel_launcher.py /kernel_launcher.py
+
+# Create non-root user
+RUN useradd -m -u 1000 jupyter && chown -R jupyter:jupyter /workspace /kernel_launcher.py
+USER jupyter
+
+# Expose ZMQ ports
+# 5555 - shell
+# 5556 - iopub
+# 5557 - stdin
+# 5558 - control
+# 5559 - heartbeat
+EXPOSE 5555 5556 5557 5558 5559
+
+CMD ["python", "/kernel_launcher.py"]
